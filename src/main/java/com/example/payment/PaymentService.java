@@ -36,7 +36,7 @@ public class PaymentService {
             String email = customer.getEmail();
             String masked = email.substring(0, 1)
                     + "***"
-                    + email.substring(email.indexOf("@"));
+                    + email.substring(email.indexOf("Test"));
             customer.setEmail(masked);
         }
         return customers;
