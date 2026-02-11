@@ -34,10 +34,12 @@ public class PaymentService {
         // BUG: Customer C004 has a null email — calling email.indexOf() throws NPE
         for (Customer customer : customers) {
             String email = customer.getEmail();
-            String masked = email.substring(0, 1)
-                    + "***"
-                    + email.substring(email.indexOf("Test"));
-            customer.setEmail(masked);
+            if (email != null && !email.isEmpty()) {
+                String masked = email.substring(0, 1)
+                        + "***"
+                        + email.substring(email.indexOf("Test"));
+                customer.setEmail(masked);
+            }
         }
         return customers;
     }
