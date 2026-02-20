@@ -34,10 +34,16 @@ public class PaymentService {
         // BUG: Customer C004 has a null email — calling email.indexOf() throws NPE
         for (Customer customer : customers) {
             String email = customer.getEmail();
-            String masked = email.substring(0, 1)
-                    + "***"
-                    + email.substring(email.indexOf("Test"));
-            customer.setEmail(masked);
+            // Guard against null or malformed emails before applying masking logic
+            if (email != null && email.contains("@")) {
+                int atIdx = email.indexOf("@");
+                // Keep first character, mask the rest of the local part, retain domain
+                String masked = email.substring(0, 1) + "***" + email.substring(atIdx);
+                customer.setEmail(masked);
+            } else {
+                // Leave email unchanged (null or without a domain separator)
+                customer.setEmail(email);
+            }
         }
         return customers;
     }
