@@ -34,10 +34,15 @@ public class PaymentService {
         // BUG: Customer C004 has a null email — calling email.indexOf() throws NPE
         for (Customer customer : customers) {
             String email = customer.getEmail();
-            String masked = email.substring(0, 1)
-                    + "***"
-                    + email.substring(email.indexOf("Test"));
-            customer.setEmail(masked);
+            if (email != null && email.contains("@")) {
+                // Keep the first character, replace the rest of the local part with ***
+                // and retain the domain (including the '@').
+                String masked = email.substring(0, 1) + "***" + email.substring(email.indexOf("@"));
+                customer.setEmail(masked);
+            } else {
+                // Email is null or does not contain a domain separator – leave it unchanged.
+                customer.setEmail(email);
+            }
         }
         return customers;
     }
@@ -47,6 +52,9 @@ public class PaymentService {
         // When customerId is null, calling .length() here throws:
         //   NullPointerException: Cannot invoke String.length() because customerId is null
         // This simulates a missing validation that a real service might have.
+        if (customerId == null) {
+            throw new IllegalArgumentException("Customer ID must not be null");
+        }
         if (customerId.length() > 20) {
             throw new IllegalArgumentException("Customer ID too long");
         }
