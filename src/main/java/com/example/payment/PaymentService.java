@@ -31,18 +31,30 @@ public class PaymentService {
     public List<Customer> getAllCustomers() {
         List<Customer> customers = paymentRepository.findAllCustomers();
         // Mask customer emails before returning (e.g. "alice@example.com" -> "a***@example.com")
-        // BUG: Customer C004 has a null email — calling email.indexOf() throws NPE
+        // Guard against null email values and use a reliable masking strategy based on the '@' separator.
         for (Customer customer : customers) {
             String email = customer.getEmail();
-            String masked = email.substring(0, 1)
-                    + "***"
-                    + email.substring(email.indexOf("Test"));
-            customer.setEmail(masked);
+            if (email != null) {
+                int atIdx = email.indexOf('@');
+                // If we find a domain part, keep the first character and the domain; otherwise mask whole email.
+                if (atIdx > 1) {
+                    String masked = email.substring(0, 1) + "***" + email.substring(atIdx);
+                    customer.setEmail(masked);
+                } else {
+                    // Fallback masking when email format is unexpected.
+                    customer.setEmail("***");
+                }
+            }
+            // If email is null we simply leave it as null – no masking needed.
         }
         return customers;
     }
 
     public Payment processPayment(String customerId, BigDecimal amount, String currency, String description) {
+        // Validate input – customerId must not be null.
+        if (customerId == null) {
+            throw new IllegalArgumentException("Customer ID must not be null");
+        }
         // -------- BUG: no null-check on customerId --------
         // When customerId is null, calling .length() here throws:
         //   NullPointerException: Cannot invoke String.length() because customerId is null
