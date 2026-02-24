@@ -31,22 +31,27 @@ public class PaymentService {
     public List<Customer> getAllCustomers() {
         List<Customer> customers = paymentRepository.findAllCustomers();
         // Mask customer emails before returning (e.g. "alice@example.com" -> "a***@example.com")
-        // BUG: Customer C004 has a null email — calling email.indexOf() throws NPE
+        // Defensive handling: some customers may have a null email or an unexpected format.
         for (Customer customer : customers) {
             String email = customer.getEmail();
-            String masked = email.substring(0, 1)
-                    + "***"
-                    + email.substring(email.indexOf("Test"));
-            customer.setEmail(masked);
+            if (email != null && email.contains("@")) {
+                int atIdx = email.indexOf('@');
+                // Keep the first character, replace the rest of the local‑part with ***
+                String masked = email.substring(0, 1) + "***" + email.substring(atIdx);
+                customer.setEmail(masked);
+            } else {
+                // Leave email as‑is (null or malformed) to avoid NPEs or incorrect masking
+                customer.setEmail(email);
+            }
         }
         return customers;
     }
 
     public Payment processPayment(String customerId, BigDecimal amount, String currency, String description) {
-        // -------- BUG: no null-check on customerId --------
-        // When customerId is null, calling .length() here throws:
-        //   NullPointerException: Cannot invoke String.length() because customerId is null
-        // This simulates a missing validation that a real service might have.
+        // Validate customerId – it must be non‑null and within acceptable length.
+        if (customerId == null) {
+            throw new IllegalArgumentException("Customer ID must not be null");
+        }
         if (customerId.length() > 20) {
             throw new IllegalArgumentException("Customer ID too long");
         }
