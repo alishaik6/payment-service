@@ -31,22 +31,29 @@ public class PaymentService {
     public List<Customer> getAllCustomers() {
         List<Customer> customers = paymentRepository.findAllCustomers();
         // Mask customer emails before returning (e.g. "alice@example.com" -> "a***@example.com")
-        // BUG: Customer C004 has a null email — calling email.indexOf() throws NPE
+        // Added null‑check and robust masking logic.
         for (Customer customer : customers) {
             String email = customer.getEmail();
-            String masked = email.substring(0, 1)
-                    + "***"
-                    + email.substring(email.indexOf("Test"));
-            customer.setEmail(masked);
+            if (email != null) {
+                int atIdx = email.indexOf('@');
+                // Only mask when we have a typical email format (local-part + '@' + domain)
+                if (atIdx > 1) {
+                    String masked = email.substring(0, 1) + "***" + email.substring(atIdx);
+                    customer.setEmail(masked);
+                } else {
+                    // Email does not contain a domain part; leave it unchanged
+                    customer.setEmail(email);
+                }
+            } // If email is null we simply leave it as null
         }
         return customers;
     }
 
     public Payment processPayment(String customerId, BigDecimal amount, String currency, String description) {
-        // -------- BUG: no null-check on customerId --------
-        // When customerId is null, calling .length() here throws:
-        //   NullPointerException: Cannot invoke String.length() because customerId is null
-        // This simulates a missing validation that a real service might have.
+        // Validate customerId – previously there was no null‑check which caused NPEs.
+        if (customerId == null) {
+            throw new IllegalArgumentException("Customer ID must not be null");
+        }
         if (customerId.length() > 20) {
             throw new IllegalArgumentException("Customer ID too long");
         }
